@@ -2,22 +2,28 @@
 import { useState } from 'react'
 import ApiStatus from '../components/ApiStatus'
 import RestaurantCard from '../components/RestaurantCard'
+import RestaurantFilters from '../components/RestaurantFilters'
 import {
   geocodeLocation,
   getNearbyRestaurants,
   type Restaurant,
 } from '../services/api'
-import RestaurantFilters from '../components/RestaurantFilters'
 
 export default function HomePage() {
+  // Search state
   const [location, setLocation] = useState('Fayetteville, Arkansas')
   const [searchedLocation, setSearchedLocation] = useState('')
   const [restaurants, setRestaurants] = useState<Restaurant[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [hasSearched, setHasSearched] = useState(false)
-  const [selectedCuisine, setSelectedCuisine] = useState('all')
 
+  // Filter state
+  const [selectedCuisine, setSelectedCuisine] = useState('all')
+  const [selectedRadius, setSelectedRadius] = useState(2000)
+  const [outdoorOnly, setOutdoorOnly] = useState(false)
+
+  // Search restaurants based on the selected location and radius
   async function handleExplore() {
     if (!location.trim() || loading) return
 
@@ -27,17 +33,17 @@ export default function HomePage() {
     setRestaurants([])
 
     try {
-      // Step 1: Convert the city into coordinates
+      // Step 1: Convert the location into coordinates
       const coordinates = await geocodeLocation(location.trim())
 
-      // Step 2: Search restaurants near those coordinates
+      // Step 2: Retrieve restaurants within the selected radius
       const results = await getNearbyRestaurants(
         coordinates.latitude,
         coordinates.longitude,
-        2000
+        selectedRadius
       )
 
-      // Step 3: Update the interface
+      // Step 3: Update the restaurant results
       setRestaurants(results)
       setSearchedLocation(coordinates.formatted)
       setHasSearched(true)
@@ -52,20 +58,24 @@ export default function HomePage() {
     }
   }
 
+  // Filter restaurants by cuisine and outdoor seating
   const filteredRestaurants = restaurants.filter((restaurant) => {
-    if (selectedCuisine === 'all') {
-      return true
-    }
+    const matchesCuisine =
+      selectedCuisine === 'all' ||
+      (restaurant.cuisine
+        ?.split(';')
+        .map((cuisine) => cuisine.trim().toLowerCase())
+        .includes(selectedCuisine) ?? false)
 
-  return restaurant.cuisine
-    ?.split(';')
-    .map((cuisine) => cuisine.trim().toLowerCase())
-    .includes(selectedCuisine) ?? false
-})
+    const matchesOutdoor =
+      !outdoorOnly || restaurant.outdoorSeating === true
 
+    return matchesCuisine && matchesOutdoor
+  })
 
   return (
     <main className="min-h-[80vh] px-6 py-16">
+      {/* Homepage introduction */}
       <section className="mx-auto max-w-4xl text-center">
         <h1 className="text-5xl font-bold tracking-tight text-slate-900">
           Discover your next experience.
@@ -76,6 +86,7 @@ export default function HomePage() {
           location, occasion, and preferences.
         </p>
 
+        {/* Location search form */}
         <form
           onSubmit={(event) => {
             event.preventDefault()
@@ -104,23 +115,31 @@ export default function HomePage() {
         <ApiStatus />
       </section>
 
+      {/* Error message */}
       {error && (
         <p role="alert" className="mt-8 text-center text-red-600">
           {error}
         </p>
       )}
 
+      {/* Restaurant results */}
       {hasSearched && !loading && !error && (
         <section className="mx-auto mt-16 max-w-6xl">
           <h2 className="mb-6 text-2xl font-bold text-slate-900">
             Restaurants near {searchedLocation}
           </h2>
+
+          {/* Restaurant filters */}
           <RestaurantFilters
             selectedCuisine={selectedCuisine}
             onCuisineChange={setSelectedCuisine}
+            selectedRadius={selectedRadius}
+            onRadiusChange={setSelectedRadius}
+            outdoorOnly={outdoorOnly}
+            onOutdoorChange={setOutdoorOnly}
           />
 
-
+          {/* Filtered restaurant cards */}
           {filteredRestaurants.length === 0 ? (
             <p className="mt-6 text-slate-600">
               {restaurants.length === 0
