@@ -3,6 +3,8 @@ import express from 'express'
 import cors from 'cors'
 import 'dotenv/config'
 import userRoutes from './routes/user.routes.js'
+import placesRoutes from "./routes/places.routes.js";
+
 
 const app = express()
 const PORT = Number(process.env.PORT) || 3000
@@ -24,6 +26,8 @@ app.get('/api/health', (_req, res) => {
 
 // User routes
 app.use('/api/users', userRoutes)
+app.use("/api/places", placesRoutes);
+
 
 // Start the server
 app.listen(PORT, () => {
