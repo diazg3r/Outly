@@ -49,3 +49,31 @@ export async function getNearbyRestaurants(
 
   return data.restaurants
 }
+
+export type GeocodedLocation = {
+  formatted: string
+  latitude: number
+  longitude: number
+}
+
+export async function geocodeLocation(
+  location: string
+): Promise<GeocodedLocation> {
+  const params = new URLSearchParams({
+    location,
+  })
+
+  const response = await fetch(
+    `${API_URL}/api/geocoding?${params.toString()}`
+  )
+
+  if (!response.ok) {
+    if (response.status === 404) {
+      throw new Error('Location not found. Try another city.')
+    }
+
+    throw new Error('Unable to search for this location.')
+  }
+
+  return (await response.json()) as GeocodedLocation
+}

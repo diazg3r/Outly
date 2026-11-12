@@ -4,6 +4,8 @@ import cors from 'cors'
 import 'dotenv/config'
 import userRoutes from './routes/user.routes.js'
 import placesRoutes from "./routes/places.routes.js";
+import geocodingRoutes from './routes/geocoding.routes.js'
+
 
 
 const app = express()
@@ -27,6 +29,7 @@ app.get('/api/health', (_req, res) => {
 // User routes
 app.use('/api/users', userRoutes)
 app.use("/api/places", placesRoutes);
+app.use('/api/geocoding', geocodingRoutes)
 
 
 // Start the server

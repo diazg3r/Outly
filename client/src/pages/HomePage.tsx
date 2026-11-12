@@ -3,32 +3,48 @@ import { useState } from 'react'
 import ApiStatus from '../components/ApiStatus'
 import RestaurantCard from '../components/RestaurantCard'
 import {
+  geocodeLocation,
   getNearbyRestaurants,
   type Restaurant,
 } from '../services/api'
 
 export default function HomePage() {
+  const [location, setLocation] = useState('Fayetteville, Arkansas')
+  const [searchedLocation, setSearchedLocation] = useState('')
   const [restaurants, setRestaurants] = useState<Restaurant[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [hasSearched, setHasSearched] = useState(false)
 
   async function handleExplore() {
+    if (!location.trim() || loading) return
+
     setLoading(true)
     setError(null)
-    setHasSearched(true)
+    setHasSearched(false)
+    setRestaurants([])
 
     try {
+      // Step 1: Convert the city into coordinates
+      const coordinates = await geocodeLocation(location.trim())
+
+      // Step 2: Search restaurants near those coordinates
       const results = await getNearbyRestaurants(
-        36.0626,
-        -94.1574,
+        coordinates.latitude,
+        coordinates.longitude,
         2000
       )
 
+      // Step 3: Update the interface
       setRestaurants(results)
-    } catch {
-      setError('Unable to load restaurants. Please try again.')
-      setRestaurants([])
+      setSearchedLocation(coordinates.formatted)
+      setHasSearched(true)
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to search for restaurants.'
+      )
     } finally {
       setLoading(false)
     }
@@ -46,19 +62,36 @@ export default function HomePage() {
           location, occasion, and preferences.
         </p>
 
-        <button
-          onClick={handleExplore}
-          disabled={loading}
-          className="mt-8 rounded-xl bg-indigo-600 px-8 py-3 font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-50"
+        <form
+          onSubmit={(event) => {
+            event.preventDefault()
+            void handleExplore()
+          }}
+          className="mx-auto mt-8 flex max-w-xl flex-col gap-3 sm:flex-row"
         >
-          {loading ? 'Searching...' : 'Start Exploring'}
-        </button>
+          <input
+            type="text"
+            value={location}
+            onChange={(event) => setLocation(event.target.value)}
+            placeholder="Enter a city, e.g. Bentonville, Arkansas"
+            aria-label="Search location"
+            className="w-full rounded-xl border border-slate-300 px-4 py-3 text-slate-900 focus:border-indigo-500 focus:outline-none"
+          />
+
+          <button
+            type="submit"
+            disabled={loading || !location.trim()}
+            className="rounded-xl bg-indigo-600 px-8 py-3 font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-50"
+          >
+            {loading ? 'Searching...' : 'Start Exploring'}
+          </button>
+        </form>
 
         <ApiStatus />
       </section>
 
       {error && (
-        <p className="mt-8 text-center text-red-600">
+        <p role="alert" className="mt-8 text-center text-red-600">
           {error}
         </p>
       )}
@@ -66,7 +99,7 @@ export default function HomePage() {
       {hasSearched && !loading && !error && (
         <section className="mx-auto mt-16 max-w-6xl">
           <h2 className="mb-6 text-2xl font-bold text-slate-900">
-            Restaurants in Fayetteville
+            Restaurants near {searchedLocation}
           </h2>
 
           {restaurants.length === 0 ? (
