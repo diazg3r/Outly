@@ -7,6 +7,7 @@ import {
   getNearbyRestaurants,
   type Restaurant,
 } from '../services/api'
+import RestaurantFilters from '../components/RestaurantFilters'
 
 export default function HomePage() {
   const [location, setLocation] = useState('Fayetteville, Arkansas')
@@ -15,6 +16,7 @@ export default function HomePage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [hasSearched, setHasSearched] = useState(false)
+  const [selectedCuisine, setSelectedCuisine] = useState('all')
 
   async function handleExplore() {
     if (!location.trim() || loading) return
@@ -49,6 +51,18 @@ export default function HomePage() {
       setLoading(false)
     }
   }
+
+  const filteredRestaurants = restaurants.filter((restaurant) => {
+    if (selectedCuisine === 'all') {
+      return true
+    }
+
+  return restaurant.cuisine
+    ?.split(';')
+    .map((cuisine) => cuisine.trim().toLowerCase())
+    .includes(selectedCuisine) ?? false
+})
+
 
   return (
     <main className="min-h-[80vh] px-6 py-16">
@@ -101,12 +115,21 @@ export default function HomePage() {
           <h2 className="mb-6 text-2xl font-bold text-slate-900">
             Restaurants near {searchedLocation}
           </h2>
+          <RestaurantFilters
+            selectedCuisine={selectedCuisine}
+            onCuisineChange={setSelectedCuisine}
+          />
 
-          {restaurants.length === 0 ? (
-            <p>No restaurants found in this area.</p>
+
+          {filteredRestaurants.length === 0 ? (
+            <p className="mt-6 text-slate-600">
+              {restaurants.length === 0
+                ? 'No restaurants found in this area.'
+                : 'No restaurants match your selected filters.'}
+            </p>
           ) : (
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {restaurants.map((restaurant) => (
+            <div className="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {filteredRestaurants.map((restaurant) => (
                 <RestaurantCard
                   key={restaurant.id}
                   restaurant={restaurant}
