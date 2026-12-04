@@ -1,56 +1,55 @@
-
 import type { Request, Response } from 'express'
+import { clerkClient, getAuth } from '@clerk/express'
 import { Prisma } from '../generated/prisma/client.js'
-import { getAllUsers, createUser } from '../services/user.service.js'
+import { syncClerkUser } from '../services/user.service.js'
 
-// Controller: Retrieve all users
-export async function getUsers(_req: Request, res: Response) {
+export async function syncUser(req: Request, res: Response) {
   try {
-    const users = await getAllUsers()
+    const { isAuthenticated, userId } = getAuth(req)
 
-    return res.status(200).json(users)
-  } catch (error) {
-    console.error('Error fetching users:', error)
-
-    return res.status(500).json({
-      error: 'Failed to fetch users'
-    })
-  }
-}
-
-// Controller: Create a new user
-export async function addUser(req: Request, res: Response) {
-  try {
-    const { name, email } = req.body
-
-    if (
-      typeof name !== 'string' ||
-      !name.trim() ||
-      typeof email !== 'string' ||
-      !email.trim()
-    ) {
-      return res.status(400).json({
-        error: 'Name and email are required'
+    if (!isAuthenticated || !userId) {
+      return res.status(401).json({
+        error: 'Unauthorized'
       })
     }
 
-    const user = await createUser(name.trim(), email.trim())
+    const clerkUser = await clerkClient.users.getUser(userId)
 
-    return res.status(201).json(user)
+    const primaryEmail = clerkUser.emailAddresses.find(
+      (email) => email.id === clerkUser.primaryEmailAddressId
+    )
+
+    if (!primaryEmail || primaryEmail.verification?.status !== 'verified') {
+      return res.status(400).json({
+        error: 'Verified email address required'
+      })
+    }
+
+    const email = primaryEmail.emailAddress
+
+    const name =
+      [clerkUser.firstName, clerkUser.lastName]
+        .filter(Boolean)
+        .join(' ') || 'Outly User'
+
+    const user = await syncClerkUser(userId, name, email)
+
+    return res.status(200).json(user)
+
   } catch (error) {
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&
       error.code === 'P2002'
     ) {
       return res.status(409).json({
-        error: 'A user with this email already exists'
+        error: 'User information conflicts with an existing account'
       })
     }
 
-    console.error('Error creating user:', error)
+    console.error('Error synchronizing user:', error)
 
     return res.status(500).json({
-      error: 'Failed to create user'
+      error: 'Failed to synchronize user'
     })
   }
 }

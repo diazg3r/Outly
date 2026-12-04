@@ -15,8 +15,27 @@ datasource db {
 }
 
 model User {
-  id        Int      @id @default(autoincrement())
+  id        Int        @id @default(autoincrement())
+  clerkId   String?    @unique
   name      String
-  email     String   @unique
-  createdAt DateTime @default(now())
+  email     String     @unique
+  createdAt DateTime   @default(now())
+  favorites Favorite[]
+}
+
+model Favorite {
+  id            Int      @id @default(autoincrement())
+  userId        Int
+  restaurantId  String
+  name          String
+  address       String
+  cuisine       String?
+  outdoorSeating Boolean?
+  latitude      Float
+  longitude     Float
+  createdAt     DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, restaurantId])
 }

@@ -1,16 +1,26 @@
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { useAuth } from '@clerk/react'
 import ApiStatus from '../components/ApiStatus'
 import RestaurantCard from '../components/RestaurantCard'
 import RestaurantFilters from '../components/RestaurantFilters'
 import {
   geocodeLocation,
   getNearbyRestaurants,
+  getFavorites,
+  saveFavorite,
+  removeFavorite,
+  syncAuthenticatedUser,
   type Restaurant,
 } from '../services/api'
 
 export default function HomePage() {
   // Search state
+  const { isLoaded, isSignedIn, userId, getToken } = useAuth()
+  const [favoriteIds, setFavoriteIds] = useState<string[]>([])
+  const [favoritesLoading, setFavoritesLoading] = useState(true)
+  const [favoritesError, setFavoritesError] = useState<string | null>(null)
+
   const [location, setLocation] = useState('Fayetteville, Arkansas')
   const [searchedLocation, setSearchedLocation] = useState('')
   const [restaurants, setRestaurants] = useState<Restaurant[]>([])
@@ -22,7 +32,85 @@ export default function HomePage() {
   const [selectedCuisine, setSelectedCuisine] = useState('all')
   const [selectedRadius, setSelectedRadius] = useState(2000)
   const [outdoorOnly, setOutdoorOnly] = useState(false)
+  // Load saved favorites when authentication changes
+useEffect(() => {
+  let cancelled = false
 
+  async function loadFavorites() {
+    setFavoriteIds([])
+    setFavoritesError(null)
+    setFavoritesLoading(true)
+
+    if (!isLoaded) return
+
+    if (!isSignedIn || !userId) {
+      setFavoritesLoading(false)
+      return
+    }
+
+    try {
+      const token = await getToken()
+
+      if (!token) {
+        throw new Error('Authentication token unavailable')
+      }
+
+      await syncAuthenticatedUser(token)
+
+      const favorites = await getFavorites(token)
+
+      if (!cancelled) {
+        setFavoriteIds(
+          favorites.map((favorite) => favorite.restaurantId)
+        )
+      }
+    } catch (error) {
+      if (!cancelled) {
+        setFavoritesError('Unable to load favorites')
+        console.error(error)
+      }
+    } finally {
+      if (!cancelled) {
+        setFavoritesLoading(false)
+      }
+    }
+  }
+
+  void loadFavorites()
+
+  return () => {
+    cancelled = true
+  }
+}, [isLoaded, isSignedIn, userId, getToken])
+
+
+// Save or remove a favorite restaurant
+async function handleToggleFavorite(restaurant: Restaurant) {
+  if (!isSignedIn || favoritesLoading || favoritesError) return
+
+  try {
+    const token = await getToken()
+
+    if (!token) return
+
+    if (favoriteIds.includes(restaurant.id)) {
+      await removeFavorite(token, restaurant.id)
+
+      setFavoriteIds((previous) =>
+        previous.filter((id) => id !== restaurant.id)
+      )
+    } else {
+      await saveFavorite(token, restaurant)
+
+      setFavoriteIds((previous) =>
+        [...new Set([...previous, restaurant.id])]
+      )
+    }
+  } catch (error) {
+    console.error('Error updating favorite:', error)
+    setFavoritesError('Unable to update favorite')
+  }
+}
   // Search restaurants based on the selected location and radius
   async function handleExplore() {
     if (!location.trim() || loading) return

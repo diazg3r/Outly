@@ -77,3 +77,110 @@ export async function geocodeLocation(
 
   return (await response.json()) as GeocodedLocation
 }
+
+export async function getAuthenticatedUser(token: string) {
+  const response = await fetch(`${API_URL}/api/auth/me`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  })
+
+  if (!response.ok) {
+    throw new Error('Failed to authenticate user')
+  }
+
+  return response.json()
+}
+
+export async function syncAuthenticatedUser(token: string) {
+  const response = await fetch(`${API_URL}/api/users/sync`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  })
+
+  if (!response.ok) {
+    throw new Error('Failed to synchronize user')
+  }
+
+  return response.json()
+}
+export type Favorite = {
+  id: number
+  userId: number
+  restaurantId: string
+  name: string
+  address: string
+  cuisine: string | null
+  outdoorSeating: boolean | null
+  latitude: number
+  longitude: number
+  createdAt: string
+}
+
+// Retrieve favorite restaurants
+export async function getFavorites(
+  token: string
+): Promise<Favorite[]> {
+  const response = await fetch(`${API_URL}/api/favorites`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  })
+
+  if (!response.ok) {
+    throw new Error('Failed to retrieve favorites')
+  }
+
+  return response.json()
+}
+
+// Save a favorite restaurant
+export async function saveFavorite(
+  token: string,
+  restaurant: Restaurant
+): Promise<Favorite> {
+  const response = await fetch(`${API_URL}/api/favorites`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      restaurantId: restaurant.id,
+      name: restaurant.name,
+      address: restaurant.address,
+      cuisine: restaurant.cuisine,
+      outdoorSeating: restaurant.outdoorSeating,
+      latitude: restaurant.latitude,
+      longitude: restaurant.longitude,
+    }),
+  })
+
+  if (!response.ok) {
+    throw new Error('Failed to save favorite')
+  }
+
+  return response.json()
+}
+
+// Remove a favorite restaurant
+export async function removeFavorite(
+  token: string,
+  restaurantId: string
+): Promise<void> {
+  const response = await fetch(
+    `${API_URL}/api/favorites/${encodeURIComponent(restaurantId)}`,
+    {
+      method: 'DELETE',
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  )
+
+  if (!response.ok) {
+    throw new Error('Failed to remove favorite')
+  }
+}

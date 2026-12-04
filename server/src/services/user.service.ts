@@ -15,3 +15,24 @@ export async function createUser(name: string, email: string) {
     }
   })
 }
+// Synchronize an authenticated Clerk user
+export async function syncClerkUser(
+  clerkId: string,
+  name: string,
+  email: string
+) {
+  return prisma.user.upsert({
+    where: {
+      clerkId
+    },
+    update: {
+      name,
+      email
+    },
+    create: {
+      clerkId,
+      name,
+      email
+    }
+  })
+}
