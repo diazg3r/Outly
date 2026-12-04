@@ -1,38 +1,29 @@
 import { useState } from 'react'
-import { Show, useAuth } from '@clerk/react'
-import { saveFavorite, removeFavorite } from '../services/api'
+import { Show } from '@clerk/react'
 import type { Restaurant } from '../services/api'
 
 type RestaurantCardProps = {
   restaurant: Restaurant
+  isFavorite: boolean
+  favoritesDisabled: boolean
+  onToggleFavorite: () => Promise<void>
 }
 
 export default function RestaurantCard({
   restaurant,
+  isFavorite,
+  favoritesDisabled,
+  onToggleFavorite,
 }: RestaurantCardProps) {
-  const { getToken } = useAuth()
-  const [isFavorite, setIsFavorite] = useState(false)
   const [loading, setLoading] = useState(false)
 
   async function handleFavorite() {
+    if (loading || favoritesDisabled) return
+
     setLoading(true)
 
     try {
-      const token = await getToken()
-
-      if (!token) {
-        return
-      }
-
-      if (isFavorite) {
-        await removeFavorite(token, restaurant.id)
-        setIsFavorite(false)
-      } else {
-        await saveFavorite(token, restaurant)
-        setIsFavorite(true)
-      }
-    } catch (error) {
-      console.error('Error updating favorite:', error)
+      await onToggleFavorite()
     } finally {
       setLoading(false)
     }
@@ -49,7 +40,7 @@ export default function RestaurantCard({
           <button
             type="button"
             onClick={handleFavorite}
-            disabled={loading}
+            disabled={loading || favoritesDisabled}
             aria-label={isFavorite ? 'Remove favorite' : 'Save favorite'}
             aria-pressed={isFavorite}
             className={`text-2xl transition disabled:opacity-50 ${

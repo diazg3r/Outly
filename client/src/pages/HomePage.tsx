@@ -240,6 +240,9 @@ async function handleToggleFavorite(restaurant: Restaurant) {
                 <RestaurantCard
                   key={restaurant.id}
                   restaurant={restaurant}
+                  isFavorite={favoriteIds.includes(restaurant.id)}
+                  favoritesDisabled={favoritesLoading || !!favoritesError}
+                  onToggleFavorite={() => handleToggleFavorite(restaurant)}
                 />
               ))}
             </div>

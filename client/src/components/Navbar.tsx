@@ -3,40 +3,20 @@ import {
   SignInButton,
   SignUpButton,
   UserButton,
-  useAuth,
 } from '@clerk/react'
 
-import { syncAuthenticatedUser } from '../services/api'
+import { Link } from 'react-router-dom'
 
 export default function Navbar() {
-  const { getToken } = useAuth()
-
-  async function handleTestAuth() {
-    try {
-      const token = await getToken()
-
-      if (!token) {
-        console.error('No authentication token available')
-        return
-      }
-
-      const data = await syncAuthenticatedUser(token)
-
-      console.log('Backend authentication:', data)
-    } catch (error) {
-      console.error('Authentication failed:', error)
-    }
-  }
-
   return (
     <nav className="flex items-center justify-between border-b border-slate-200 px-8 py-5">
-      <h1 className="text-2xl font-bold text-indigo-600">
+      <Link to="/" className="text-2xl font-bold text-indigo-600">
         Outly
-      </h1>
+      </Link>
 
       <div className="flex items-center gap-6">
-        <a href="/">Home</a>
-        <a href="/explore">Explore</a>
+        <Link to="/">Home</Link>
+        <Link to="/explore">Explore</Link>
 
         <Show when="signed-out">
           <SignInButton mode="modal">
@@ -53,12 +33,12 @@ export default function Navbar() {
         </Show>
 
         <Show when="signed-in">
-          <button
-            onClick={handleTestAuth}
-            className="rounded-lg bg-indigo-600 px-4 py-2 text-white"
+          <Link
+            to="/favorites"
+            className="font-medium text-indigo-600"
           >
-            Test Auth
-          </button>
+            Favorites
+          </Link>
 
           <UserButton />
         </Show>
